@@ -26,23 +26,63 @@ Available tools: ['add', 'subtract', 'multiply', 'divide']
 6 * 7 = 42
 20 / 4 = 5
 
-Architecture
-Client (MCP)
-   ↓ stdio
-Server (MCP Tools)
 
-Why stdio?
+# Mental Model
+Client (math_client.py)
+  |
+  |  spawn process
+  v
+Python server/math_server.py
+  |
+  |  MCP initialize
+  |
+  |  tools/list
+  v
+Tool registry (add, subtract, multiply, divide)
+  |
+  |  JSON-RPC response
+  v
+Client prints tool metadata
 
-No network ports
 
-Secure by default
+## How list_tools() actually works
+tools_result = await session.list_tools()
 
-Perfect for agent-based execution
 
-Extensions
+This sends an MCP request:
 
-Add new tools
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/list"
+}
 
-Swap stdio for HTTP transport
+On the server side
 
-Integrate with LLM agents
+Your math_server.py probably has something like:
+
+@mcp.tool()
+def add(a: float, b: float) -> float:
+    """Add two numbers"""
+    return a + b
+
+
+When the server starts:
+
+It registers all tools in an internal registry
+
+Each tool has:
+
+name
+
+description
+
+inputSchema
+
+outputSchema
+
+When it receives tools/list:
+
+It serializes this registry
+
+Sends it back to the client
